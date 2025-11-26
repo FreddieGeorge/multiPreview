@@ -58,7 +58,7 @@ public:
     int create();               // 分配buffer
     int StreamON();            // 开始stream
     int StreamOFF();           // 结束stream
-    int getFrame(int);         // 获取一帧
+    void* getFrame(int);         // 获取一帧
     void* getFrame();         // 获取一帧
     int quitBuffer(int);       // 出队
     int quitBuffer();       // 出队

@@ -20,31 +20,6 @@ bool bThreadShouldStop = false;
 
 my_v4l2 *g_v4l2[DISP_CHN_NUM] = {nullptr};
 
-void save_yuv(const void *yuv_vAddr, char *file_path, int w, int h)
-{
-    FILE *fp;
-
-    fp = fopen(file_path, "w+");
-    if (fp == NULL)
-    {
-        printf("%s: Error: cannot open file !\n", __func__);
-        return;
-    }
-    int ret = fwrite(yuv_vAddr, 1, w * h * 3 / 2, fp);
-    if (ret <= 0)
-    {
-        printf("%s: Error: cannot write file !\n", __func__);
-        return;
-    }
-
-    printf(" === save_yuv ====\n");
-
-    fclose(fp);
-
-    return;
-}
-
-
 
 static void *runOpenGL(void *arg)
 {
@@ -95,13 +70,15 @@ static void *listen_body(void *arg)
         pthread_setaffinity_np(pthread_self(), sizeof(mask), &mask);
     }
 
+    printf("listen_body:chn:%d\n", chn_num);
+
     while (!bThreadShouldStop)
     {
-        // for (int i = 0; i < T507_PREVIEW_BUF_NUM; i++)
-        // {
-            CT507Graphics::getInstance()->load_texture(g_v4l2[chn_num]->getFrame(), IMAGEWIDTH, IMAGEHEIGHT, chn_num);
-        // }
-        g_v4l2[chn_num]->quitBuffer();
+        for (int i = 0; i < T507_PREVIEW_BUF_NUM; i++)
+        {
+            CT507Graphics::getInstance()->load_texture(g_v4l2[chn_num]->getFrame(i), IMAGEWIDTH, IMAGEHEIGHT, chn_num);
+            g_v4l2[chn_num]->quitBuffer(i);
+        }
     }
 }
 
@@ -118,6 +95,8 @@ bool startChn()
         printf("ready to start chn: i = %d\n", i);
         vi_chn = i;
         pthread_create(&ret, &attr, listen_body, nullptr);
+    	usleep(200*1000);
+
     }
     pthread_attr_destroy(&attr);
     return true;
@@ -129,7 +108,6 @@ static void exit_handle(int signalnum)
     {
         if(g_v4l2[i] != nullptr)
         {
-            g_v4l2[i]->StreamOFF();
             delete g_v4l2[i];
         }
     }

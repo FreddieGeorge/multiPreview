@@ -22,6 +22,7 @@
 #include "sunxiMemInterface.h"
 #include "sv_common.h"
 #include "my_buffer.h"
+#include "my_util.h"
 
 #include "common.h"
 
@@ -624,32 +625,6 @@ int CT507Graphics::createShader(unsigned int *shader_id, int shaderType, const c
     return 0;
 }
 
-void CT507Graphics::save_yuv(void *yuv_virAddr, int w, int h, char *path)
-{
-    FILE *fpTest;
-    char fileName[128] = {0};
-    if (path == NULL)
-    {
-        snprintf(fileName, 128, "/tmp/save_yuv.yuv");
-    }
-    else
-    {
-        snprintf(fileName, 128, path);
-    }
-
-    fpTest = fopen(fileName, "w+");
-    if (fpTest == NULL)
-        printf("open file failed. \n");
-
-    int ret = fwrite(yuv_virAddr, 1, w * h * 3 / 2, fpTest);
-
-    if (ret <= 0)
-        printf("fwrite failed. \n");
-
-    fclose(fpTest);
-
-    printf("save_yuv success\n");
-}
 
 int CT507Graphics::load_texture(void *yuv_virAddr, int w, int h, int chn)
 {
@@ -668,7 +643,25 @@ int CT507Graphics::load_texture(void *yuv_virAddr, int w, int h, int chn)
         }
     }
 
-    printf("load idx = %d\n", i);
+    // printf("load idx = %d\n", i);
+
+    // writeCacheToFile()
+
+    // static int cnt = 0;
+
+    // if(cnt == 100)
+    // {
+    //     cnt = -1;
+    // }
+    // else if (cnt == -1)
+    // {
+    //     ;
+    // }
+    // else
+    // {
+    //     cnt++;
+    //     writeCacheToFile(yuv_virAddr,1920*1080*3/2, "/root/test.yuv");
+    // }
 
     if (chn == 0) // chn0触发渲染
     {
@@ -745,6 +738,8 @@ int CT507Graphics::picDraw()
 
 #if (DISP_CHN_NUM == 6)
     sixSplitMode();
+#elif (DISP_CHN_NUM == 4)
+    quadSplitMode();
 #else
     fullScreenMode();
 #endif
@@ -777,8 +772,40 @@ int CT507Graphics::fullScreenMode()
     return 0;
 }
 
+int CT507Graphics::quadSplitMode()
+{
+    pthread_mutex_lock(&dataMutex);
+
+    for (int i = 0; i < 4; i++)
+    {
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, vertex_coord);
+        glEnableVertexAttribArray(0);
+
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 0, tex_coord1080p);
+
+        glEnableVertexAttribArray(1);
+        glBindTexture(GL_TEXTURE_EXTERNAL_OES, Tex[i][TexIndex[i]]);
+
+        if (i == 0)
+            glViewport(0, SCREEN_H / 2, SCREEN_W / 2, SCREEN_H / 2);
+        else if (i == 1)
+            glViewport(SCREEN_W / 2, SCREEN_H / 2, SCREEN_W / 2, SCREEN_H / 2);
+        else if (i == 2)
+            glViewport(0, 0, SCREEN_W / 2, SCREEN_H / 2);
+        else if (i == 3)
+            glViewport(SCREEN_W / 2, 0, SCREEN_W / 2, SCREEN_H / 2);
+
+        glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+    }
+    pthread_mutex_unlock(&dataMutex);
+
+    return 0;
+}
+
 int CT507Graphics::sixSplitMode()
 {
+    pthread_mutex_lock(&dataMutex);
+
     for (int i = 0; i < 6; i++)
     {
         glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, vertex_coord);
@@ -790,20 +817,21 @@ int CT507Graphics::sixSplitMode()
         glBindTexture(GL_TEXTURE_EXTERNAL_OES, Tex[i][TexIndex[i]]);
 
         if (i == 0)
-            glViewport(0, 0, SCREEN_W / 3, SCREEN_H / 2);
-        else if (i == 1)
-            glViewport(SCREEN_W / 3, 0, SCREEN_W / 3, SCREEN_H / 2);
-        else if (i == 2)
-            glViewport(SCREEN_W / 3 * 2, 0, SCREEN_W / 3, SCREEN_H / 2);
-        else if (i == 3)
             glViewport(0, SCREEN_H / 2, SCREEN_W / 3, SCREEN_H / 2);
-        else if (i == 4)
+        else if (i == 1)
             glViewport(SCREEN_W / 3, SCREEN_H / 2, SCREEN_W / 3, SCREEN_H / 2);
-        else if (i == 5)
-            glViewport(SCREEN_W / 3 * 2, SCREEN_H / 2, SCREEN_W / 3, SCREEN_H / 2);
-        else
+        else if (i == 2)
+            glViewport((SCREEN_W * 2) / 3, SCREEN_H / 2, SCREEN_W / 3, SCREEN_H / 2);
+        else if (i == 3)
             glViewport(0, 0, SCREEN_W / 3, SCREEN_H / 2);
+        else if (i == 4)
+            glViewport(SCREEN_W / 3, 0, SCREEN_W / 3, SCREEN_H / 2);
+        else if (i == 5)
+            glViewport((SCREEN_W * 2) / 3, 0, SCREEN_W / 3, SCREEN_H / 2);
 
         glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
     }
+    pthread_mutex_unlock(&dataMutex);
+
+    return 0;
 }

@@ -68,9 +68,9 @@ private:
     // int create_texture();
     // 分割模式设置函数
     int fullScreenMode();
+    int quadSplitMode();
     int sixSplitMode();
 
-    void save_yuv(void *yuv_virAddr, int w, int h, char* path);
 
 private:
     // EGL变量

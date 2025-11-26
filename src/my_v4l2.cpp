@@ -242,11 +242,49 @@ void* my_v4l2::getFrame()
     bUse[i] = true;
     usingIndex = i;
 
-    printf("dquit buffer id = %d \n",usingIndex);
+    // printf("dquit buffer id = %d \n",usingIndex);
 
     return m_addr[i];
 }
 
+void* my_v4l2::getFrame(int idx)
+{
+    int i = 0;
+    int ret;
+    fd_set fds;
+    struct timeval tv;
+
+    FD_ZERO(&fds);
+    FD_SET(v4l2_fd, &fds);
+
+    /* Timeout. */
+    tv.tv_sec = 2;
+    tv.tv_usec = 0;
+
+    ret = select(v4l2_fd + 1, &fds, NULL, NULL, &tv);
+
+    if (0 == ret)
+    {
+        fprintf(stderr, "select timeout\n");
+        // exit(EXIT_FAILURE);
+        return NULL;
+    }
+
+    // 出队
+    if (ioctl(v4l2_fd, VIDIOC_DQBUF, m_buf[idx]) < 0)
+    {
+        printf("VIDIOC_DQBUF error!\r\n");
+        return NULL;
+    }
+
+    m_addr[idx] = m_buffers[idx];
+    bUse[idx] = true;
+    usingIndex = idx;
+
+    // printf("dquit buffer id = %d \n",usingIndex);
+
+    return m_addr[idx];
+}
 
 int my_v4l2::quitBuffer(int idx)
 {
@@ -256,6 +294,8 @@ int my_v4l2::quitBuffer(int idx)
         printf("VIDIOC_QBUF error \r\n");
         return FAILURE;
     }
+
+    // printf("quitBuffer id = %d\n", idx);
 
 
     return SUCCESS;
@@ -272,7 +312,7 @@ int my_v4l2::quitBuffer()
                 printf("VIDIOC_QBUF error \r\n");
                 return FAILURE;
             }
-            printf("quitBuffer id = %d\n", i);
+            // printf("quitBuffer id = %d\n", i);
             bUse[i] = false;
         }
     }
