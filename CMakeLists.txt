@@ -1,7 +1,9 @@
 cmake_minimum_required(VERSION 3.10)
 
 set(APP_NAME multiPreview)
-set(SDK_DIR /home/flork/git/HMU318)
+# set(SDK_DIR /home/flork/git/HMU318)
+set(SDK_DIR /home/flork/T5_SDK/HMU318/T5_BOX/longan)
+
 project(multiPreview)
 
 SET (CMAKE_SYSTEM_NAME Linux)
